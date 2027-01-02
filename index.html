@@ -803,6 +803,11 @@
     check('f-task','task', function(v){ return v.length >= 5; });
     if (!agree.checked){ document.getElementById('f-agree').classList.add('bad'); ok = false; }
     if (ok){
+      try{
+        var ls = JSON.parse(localStorage.getItem('lr_leads') || '[]');
+        ls.push({ ts: Date.now(), name: name.value.trim(), contact: cont.value.trim(), task: task.value.trim() });
+        localStorage.setItem('lr_leads', JSON.stringify(ls.slice(-200)));
+      } catch(e){}      
       var txt = 'Здравствуйте, Артём! Меня зовут ' + name.value.trim() + '. ' + task.value.trim() + ' Связь: ' + cont.value.trim();
       var link = document.createElement('a');
       link.href = 'https://t.me/Ar_Web09?text=' + encodeURIComponent(txt);
