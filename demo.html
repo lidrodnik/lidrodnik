@@ -151,11 +151,9 @@ void main(){
   gl_FragColor=vec4(col,1.);
 }`;
 function sh(t,s,src){const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);
-  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){const er=document.createElement('div');er.style.cssText='position:fixed;top:70px;left:16px;right:16px;color:#ff9a9a;font:12px monospace;background:rgba(0,0,0,.85);padding:12px;border-radius:10px;white-space:pre-wrap;z-index:9';er.textContent='GLSL ОШИБКА:
-'+gl.getShaderInfoLog(o);document.body.appendChild(er);}return o;}
+  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){const er=document.createElement('div');er.style.cssText='position:fixed;top:70px;left:16px;right:16px;color:#ff9a9a;font:12px monospace;background:rgba(0,0,0,.85);padding:12px;border-radius:10px;white-space:pre-wrap;z-index:9';er.textContent='GLSL ОШИБКА:'+gl.getShaderInfoLog(o);document.body.appendChild(er);}return o;}
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,0,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,0,FS));
-gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){const er2=document.createElement('div');er2.style.cssText='position:fixed;top:70px;left:16px;right:16px;color:#ff9a9a;font:12px monospace;background:rgba(0,0,0,.85);padding:12px;border-radius:10px;white-space:pre-wrap;z-index:9';er2.textContent='LINK ОШИБКА:
-'+gl.getProgramInfoLog(pr);document.body.appendChild(er2);}gl.useProgram(pr);
+gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){const er2=document.createElement('div');er2.style.cssText='position:fixed;top:70px;left:16px;right:16px;color:#ff9a9a;font:12px monospace;background:rgba(0,0,0,.85);padding:12px;border-radius:10px;white-space:pre-wrap;z-index:9';er2.textContent='LINK ОШИБКА:'+gl.getProgramInfoLog(pr);document.body.appendChild(er2);}gl.useProgram(pr);
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
