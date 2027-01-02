@@ -26,7 +26,7 @@ canvas{display:block;width:100%;height:100%}
 Водите мышью или пальцем — капля поворачивается за вами. Клик — круги по воде. Свой сайт с таким эффектом — <a style="color:#5fd0ff" href="index.html#contacts">пишите мне →</a>
 </div>
 <script>
-const canvas=document.getElementById('gl');
+window.onerror=function(m,s,l,c){const er=document.createElement('div');er.style.cssText='position:fixed;top:70px;left:16px;right:16px;color:#ff9a9a;font:12px monospace;background:rgba(0,0,0,.92);padding:12px;border-radius:10px;z-index:99;white-space:pre-wrap';er.textContent='JS ОШИБКА: '+m+' (строка '+l+':'+c+')';document.body.appendChild(er);};const canvas=document.getElementById('gl');
 const gl=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:true});
 if(!gl){document.body.innerHTML='<p style="color:#fff;font:16px sans-serif;padding:2em">WebGL не поддерживается этим браузером.</p>';}
 const VS=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
