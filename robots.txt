@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /lidrodnik/admin.html
+Sitemap: https://lidrodnik.github.io/lidrodnik/sitemap.xml
