@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Капля воды на GLSL — демо ЛидРодник</title>
-<meta name="description" content="Живое WebGL-демо ЛидРодник: капля воды в реальном времени на GLSL-шейдере — преломление, блики, круги на воде.">
+<meta name="description" content="Живое WebGL-демо ЛидРодник: капля воды в реальном времени на GLSL-шейдере — стекло, преломление, блики, круги на воде.">
 <style>
 html,body{margin:0;height:100%;background:#04060c;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
-.hdr{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(rgba(4,6,12,.85),rgba(4,6,12,0));z-index:2}
+.hdr{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(rgba(4,6,12,.8),rgba(4,6,12,0));z-index:2}
 .hdr a{color:#9fb3d9;font:600 14px/1.2 system-ui,Segoe UI,Roboto,sans-serif;text-decoration:none}
 .hdr a:hover{color:#5fd0ff}
 .hdr b{color:#e8f0ff;font:700 15px/1.2 system-ui,Segoe UI,Roboto,sans-serif}
-.ui{position:fixed;left:16px;bottom:16px;color:#9fb3d9;font:13px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:rgba(4,6,12,.55);backdrop-filter:blur(8px);padding:10px 14px;border-radius:12px;border:1px solid rgba(90,140,255,.18);max-width:88vw}
+.ui{position:fixed;left:16px;bottom:16px;color:#9fb3d9;font:13px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:rgba(4,6,12,.5);backdrop-filter:blur(8px);padding:10px 14px;border-radius:12px;border:1px solid rgba(90,140,255,.18);max-width:88vw}
 .ui b{color:#e8f0ff}
-.fps{position:fixed;right:16px;top:14px;color:#5fd0ff;font:600 12px/1 monospace;background:rgba(4,6,12,.55);padding:8px 10px;border-radius:10px;border:1px solid rgba(90,140,255,.18)}
+.fps{position:fixed;right:16px;top:14px;color:#5fd0ff;font:600 12px/1 monospace;background:rgba(4,6,12,.5);padding:8px 10px;border-radius:10px;border:1px solid rgba(90,140,255,.18)}
 </style>
 </head>
 <body>
@@ -22,8 +22,8 @@ canvas{display:block;width:100%;height:100%}
 <div class="hdr"><a href="index.html">← На главную</a><b>ЛидРодник</b><span style="color:#5fd0ff;font:600 13px system-ui">Капля воды · GLSL</span></div>
 <div class="fps" id="fps">— fps</div>
 <div class="ui">
-<b>Живая вода</b> — капля считается видеокартой в реальном времени: преломление с радужной кромкой, блики, круги на воде.<br>
-Водите мышью или пальцем — капля вращается. Клик — круги по воде и всплеск. Свой сайт с таким эффектом — <a style="color:#5fd0ff" href="index.html#contacts">пишите мне →</a>
+<b>Живая вода</b> — капля дышит, время от времени роняет капельку, вода отвечает кругами.<br>
+Водите мышью или пальцем — капля поворачивается за вами. Клик — круги по воде. Свой сайт с таким эффектом — <a style="color:#5fd0ff" href="index.html#contacts">пишите мне →</a>
 </div>
 <script>
 const canvas=document.getElementById('gl');
@@ -31,95 +31,141 @@ const gl=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:
 if(!gl){document.body.innerHTML='<p style="color:#fff;font:16px sans-serif;padding:2em">WebGL не поддерживается этим браузером.</p>';}
 const VS=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 const FS=`precision highp float;
-uniform vec2 R;uniform float T;uniform vec2 M;uniform float CT;
+uniform vec2 R;uniform float T;uniform vec2 M;uniform vec2 CP;uniform float CT;
 mat2 rot(float a){float s=sin(a),c=cos(a);return mat2(c,-s,s,c);}
-float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float noise2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+vec3 env(vec3 d){
+  float h=clamp(d.y*.5+.5,0.,1.);
+  vec3 c=mix(vec3(.02,.04,.10),vec3(.07,.20,.44),pow(h,1.6));
+  c+=vec3(.10,.30,.65)*pow(max(dot(d,normalize(vec3(-.4,.6,.2))),0.),18.)*.9;
+  c+=vec3(.35,.22,.10)*pow(max(dot(d,normalize(vec3(.7,.15,.3))),0.),24.)*.5;
+  return c;
+}
 vec3 bgCol(vec2 uv){
-  vec3 col=mix(vec3(.016,.024,.05),vec3(.04,.10,.25),smoothstep(-1.,1.2,uv.y));
-  float w=sin(uv.x*3.2+T*.45)*sin(uv.y*2.4-T*.3);
-  col+=vec3(.02,.06,.16)*smoothstep(.15,1.,w);
-  float ripple=exp(-1.6*CT)*smoothstep(.03,.0,abs(length(uv*.8)-CT*1.6));
-  col+=vec3(.2,.5,.9)*ripple*.8;
-  for(int i=0;i<5;i++){
-    float fi=float(i);
-    vec2 pp=vec2(fract(sin(fi*91.7)*437.)*2.-1.+sin(T*.2+fi)*.1, fract(sin(fi*53.3)*947.)*1.6-.8+cos(T*.15+fi*2.)*.05);
-    float pd=length(uv-pp);
-    col+=vec3(.18,.4,.8)*.012/(pd*pd+.015);
+  vec2 uv2=uv-M*.06;
+  vec3 col=mix(vec3(.012,.02,.045),vec3(.035,.09,.22),smoothstep(-1.1,1.25,uv2.y));
+  float surf=smoothstep(-.25,-1.1,uv2.y);
+  float w=noise2(vec2(uv2.x*3.+T*.2,uv2.y*8.-T*.5));
+  col+=vec3(.02,.06,.14)*surf*(.5+.5*w);
+  float cyc=2.6;float ph=fract(T/cyc);
+  float rippleT=max(0.,ph-.80)*cyc;
+  float rad=rippleT*1.1;float fade=exp(-2.2*rippleT);
+  float rr=length((uv2-vec2(0.,-.85))*vec2(1.,.62));
+  col+=vec3(.22,.52,.95)*fade*smoothstep(.035,.0,abs(rr-rad))*.9;
+  col+=vec3(.18,.44,.85)*fade*.7*smoothstep(.03,.0,abs(rr-rad+.18));
+  float cr=length((uv2-CP)*vec2(1.,.7));
+  col+=vec3(.25,.55,.95)*exp(-1.4*CT)*smoothstep(.04,.0,abs(cr-CT*1.5))*1.2;
+  for(int i=0;i<6;i++){
+    float fi=float(i)+.17;
+    vec2 pp=vec2(sin(fi*12.9+T*.11)*.95, fract(sin(fi*78.2)*913.)*2.2-1.1+sin(T*.23+fi*1.7)*.06);
+    float pd=length(uv2-pp);
+    col+=vec3(.16,.4,.85)*.011/(pd*pd+.012);
   }
   return col;
 }
-float map(vec3 p){
-  float s=length(p-vec3(0.,-.18,0.))-.8;
-  float tt=clamp((p.y+.18)/1.35,0.,1.);
-  float c=length(p-vec3(0.,-.18+tt*1.35,0.))-mix(.8,.07,tt);
-  float d=smin(s,c,.3);
-  float wob=1.+.03*sin(4.*atan(p.z,p.x)+2.2*T)+.02*sin(6.*p.y+1.5*T);
-  wob+=exp(-1.2*CT)*.15*sin(10.*p.x+8.*T);
-  return d*wob;
+float drop(vec3 p){
+  p.y-=.04*sin(T*.8);
+  float bulb=length(p-vec3(0.,-.25,0.))-.72;
+  float tt=clamp((p.y+.25)/1.42,0.,1.);
+  float rad=mix(.72,.02,pow(tt,1.35));
+  float tail=length(p-vec3(0.,-.25+tt*1.42,0.))-rad;
+  float d=smin(bulb,tail,.22);
+  float a=atan(p.z,p.x);
+  d+=.0035*sin(14.*a+1.3*T)*sin(2.5*p.y+T);
+  d+=exp(-1.2*CT)*.1*sin(9.*p.x+7.*T);
+  return d;
 }
-vec3 normalAt(vec3 p){
-  vec2 e=vec2(.004,0.);
+vec3 nAt(vec3 p){
+  vec2 e=vec2(.0035,0.);
   return normalize(vec3(
-    map(p+e.xyy)-map(p-e.xyy),
-    map(p+e.yxy)-map(p-e.yxy),
-    map(p+e.yyx)-map(p-e.yyx)));
+    drop(p+e.xyy)-drop(p-e.xyy),
+    drop(p+e.yxy)-drop(p-e.yxy),
+    drop(p+e.yyx)-drop(p-e.yyx)));
 }
 void main(){
   vec2 uv=(gl_FragCoord.xy*2.-R)/R.y;
-  vec3 rd=normalize(vec3(uv,1.7));
-  vec3 ro=vec3(0.,0.,-3.1);
+  vec3 rd=normalize(vec3(uv,1.75));
+  vec3 ro=vec3(0.,0.,-3.2);
+  float aY=T*.28+M.x*.65,aX=M.y*.4;
   float t=0.;bool hit=false;vec3 p;
-  float aY=T*.32+M.x*.7,aX=M.y*.5;
   for(int i=0;i<80;i++){
     p=ro+rd*t;
     p.xy=rot(aX)*p.xy;p.xz=rot(aY)*p.xz;
-    float d=map(p);
-    if(d<.003){hit=true;break;}
+    float d=drop(p);
+    if(d<.004){hit=true;break;}
     if(t>7.)break;
-    t+=max(d*.8,.004);
+    t+=max(d*.75,.003);
   }
   vec3 col=bgCol(uv);
   if(hit){
-    vec3 n=normalAt(p);
-    vec2 off=n.xy*.38;
-    vec3 inner=vec3(bgCol(uv+off-vec2(.012,0.)).r,bgCol(uv+off).g,bgCol(uv+off+vec2(.012,0.)).b);
-    vec3 l1=normalize(vec3(-.55,.85,-.5));
-    vec3 l2=normalize(vec3(.8,-.35,-.55));
-    float spec1=pow(max(dot(reflect(rd,n),l1),0.),90.);
-    float spec2=pow(max(dot(reflect(rd,n),l2),0.),40.);
-    float fres=pow(1.-max(dot(n,-rd),0.),2.6);
-    col=inner*1.35+vec3(.2,.5,1.)*.16;
-    col+=vec3(1.)*spec1*.9;
-    col+=vec3(.5,.8,1.)*spec2*.5;
-    col+=vec3(.4,.75,1.)*fres*.75;
-    col+=vec3(.35,.7,1.)*.16*sin(9.*p.x+6.*T)*sin(7.*p.y-5.*T);
-    col+=vec3(.15,.35,.7)*exp(-1.2*CT)*.4;
+    vec3 n=nAt(p);
+    n.xy=rot(-aX)*n.xy;n.xz=rot(-aY)*n.xz;
+    vec3 e1=refract(rd,n,.752);
+    vec3 e2=refract(rd,n,.748);
+    if(dot(e1,e1)<.001){e1=reflect(rd,n);e2=e1;}
+    vec3 cIn;
+    cIn.r=env(normalize(ro+e1*2.60)).r;
+    cIn.g=env(normalize(ro+e1*2.65)).g;
+    cIn.b=env(normalize(ro+e2*2.70)).b;
+    cIn*=1.25;
+    vec3 lWarm=normalize(vec3(.75,.35,.4));
+    vec3 lCool=normalize(vec3(-.55,.85,-.5));
+    float spW=pow(max(dot(reflect(rd,n),lWarm),0.),140.);
+    float spC=pow(max(dot(reflect(rd,n),lCool),0.),70.);
+    float fres=pow(1.-max(dot(n,-rd),0.),2.4);
+    col=cIn+vec3(.16,.42,.95)*.14;
+    col+=vec3(1.,.85,.6)*spW*1.1;
+    col+=vec3(.65,.88,1.)*spC*.8;
+    col+=mix(vec3(.35,.7,1.),vec3(.9,.95,1.),fres)*fres*.85;
+    col+=vec3(.3,.6,1.)*.05*sin(11.*p.x+6.*T)*sin(9.*p.y-4.*T);
   }else{
-    col+=vec3(.05,.12,.28)*exp(-2.2*(length(uv)+abs(uv.y+.2)));
+    col+=vec3(.06,.16,.36)*exp(-2.4*length(uv+vec2(0.,.05)));
   }
-  col*=1.-.32*clamp(dot(uv,uv)*.5,0.,1.);
-  col+=(hash(gl_FragCoord.xy+fract(T))-.5)*.02;
-  col=pow(max(col,0.),vec3(.92));
+  float cyc=2.6;float ph=fract(T/cyc);
+  if(ph>.62){
+    float k=(ph-.62)/.38;
+    vec3 fc=vec3(0.,1.02-k*3.1,0.);
+    float fr=.09+.06*k;
+    vec3 oc=ro-fc;
+    float b=dot(oc,rd),c2=dot(oc,oc)-fr*fr;
+    float disc=b*b-c2;
+    if(disc>0.){
+      float th=-b-sqrt(disc);
+      if(th>0.){
+        vec3 fp=ro+rd*th;
+        vec3 fn=normalize(fp-fc);
+        float ff=pow(1.-max(dot(fn,-rd),0.),2.2);
+        vec3 dcol=env(normalize(fp+reflect(rd,fn)))*1.15
+          +vec3(.6,.85,1.)*ff*.9
+          +vec3(1.,.85,.6)*pow(max(dot(reflect(rd,fn),normalize(vec3(-.55,.85,-.5))),0.),60.);
+        col=mix(col,dcol,smoothstep(.0,.02,th));
+      }
+    }
+  }
+  col=1.-exp(-col*1.5);
+  col=pow(col,vec3(.94));
+  col*=1.-.30*clamp(dot(uv,uv)*.5,0.,1.);
+  col+=(hash(gl_FragCoord.xy+fract(T))-.5)*.012;
   gl_FragColor=vec4(col,1.);
 }`;
 function sh(t,s,src){const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);
   if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));}return o;}
-const pr=gl.createProgram();
-gl.attachShader(pr,sh(gl.VERTEX_SHADER,0,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,0,FS));
+const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,0,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,0,FS));
 gl.linkProgram(pr);gl.useProgram(pr);
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-const uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T'),uM=gl.getUniformLocation(pr,'M'),uC=gl.getUniformLocation(pr,'C');
-let mx=0,my=0,lastClick=-10,dpr=Math.min(devicePixelRatio||1,1.6);
+const uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T'),uM=gl.getUniformLocation(pr,'M'),uCP=gl.getUniformLocation(pr,'CP'),uC=gl.getUniformLocation(pr,'CT');
+let mx=0,my=0,cx=0,cy=0,lastClick=-10,dpr=Math.min(devicePixelRatio||1,1.4);
 function size(){const w=innerWidth,h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;gl.viewport(0,0,canvas.width,canvas.height);}
 addEventListener('resize',size);size();
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=-(e.clientY/innerHeight*2-1)});
-addEventListener('pointerdown',()=>{lastClick=performance.now()*.001});
+addEventListener('pointerdown',e=>{lastClick=performance.now()*.001;cx=(e.clientX/innerWidth*2-1)*.5;cy=-(e.clientY/innerHeight*2-1)*.5;});
 let frames=0,fpsT=0;const fpsEl=document.getElementById('fps');
 function frame(now){const t=now*.001;gl.uniform2f(uR,canvas.width,canvas.height);gl.uniform1f(uT,t);
-  gl.uniform2f(uM,mx,my);gl.uniform1f(uC,t-lastClick);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.uniform2f(uM,mx,my);gl.uniform2f(uCP,cx,cy);gl.uniform1f(uC,t-lastClick);gl.drawArrays(gl.TRIANGLES,0,3);
   frames++;if(now-fpsT>1000){fpsEl.textContent=frames+' fps';frames=0;fpsT=now;}
   requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
