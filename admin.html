@@ -83,15 +83,15 @@ ol code, p code{background:#0b1220;border:1px solid var(--line);border-radius:5p
         <div><label>Telegram (без @)</label><input id="e_tg"></div>
       </div>
       <div class="row">
-        <div><label>Цена: Лендинг</label><input id="e_price1"></div>
-        <div><label>Цена: Сайт-визитка</label><input id="e_price2"></div>
+        <div><label>Цена: Сайт-визитка</label><input id="e_price1"></div>
+        <div><label>Цена: Лендинг под заявки</label><input id="e_price2"></div>
       </div>
       <div class="row">
-        <div><label>Цена: Правки / поддержка</label><input id="e_price3"></div>
-        <div><label>Срок лендинга (в прайсе)</label><input id="e_term1"></div>
+        <div><label>Цена: Сайт под ключ</label><input id="e_price3"></div>
+        <div><label>Срок: сайт-визитка (в прайсе)</label><input id="e_term1"></div>
       </div>
       <div class="row">
-        <div><label>Срок сайта-визитки (в прайсе)</label><input id="e_term2"></div>
+        <div><label>Срок: лендинг (в прайсе)</label><input id="e_term2"></div>
         <div></div>
       </div>
       <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
@@ -196,8 +196,8 @@ function dl(blob, name){
 /* ---------- Редактор ---------- */
 var DEF = {
   phone: '8 (951) 902-93-20', tel: '+79519029320', tg: 'Ar_Web09',
-  price1: 'от 15 000 ₽', price2: 'от 25 000 ₽', price3: 'от 45 000 ₽',
-  term1: '3–5 дней', term2: '5–8 дней'
+  price1: 'от 7 000 ₽', price2: 'от 15 000 ₽', price3: 'от 25 000 ₽',
+  term1: '3–5 дней', term2: '5–10 дней'
 };
 ['phone','tg','price1','price2','price3','term1','term2'].forEach(function(k){ $('e_'+k).value = DEF[k]; });
 
