@@ -3,35 +3,108 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Демо WebGL — ЛидРодник</title>
-<meta name="description" content="Живое демо возможностей ЛидРодник: 3D-капля на GLSL-шейдере, WebGL в реальном времени.">
+<title>Капля воды на GLSL — демо ЛидРодник</title>
+<meta name="description" content="Живое WebGL-демо ЛидРодник: капля воды в реальном времени на GLSL-шейдере — преломление, блики, круги на воде.">
 <style>
-html,body{margin:0;height:100%;background:#05070d;overflow:hidden}
+html,body{margin:0;height:100%;background:#04060c;overflow:hidden}
 canvas{display:block;width:100%;height:100%}
-.hdr{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(rgba(5,7,13,.85),rgba(5,7,13,0));z-index:2}
+.hdr{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:14px 18px;background:linear-gradient(rgba(4,6,12,.85),rgba(4,6,12,0));z-index:2}
 .hdr a{color:#9fb3d9;font:600 14px/1.2 system-ui,Segoe UI,Roboto,sans-serif;text-decoration:none}
 .hdr a:hover{color:#5fd0ff}
 .hdr b{color:#e8f0ff;font:700 15px/1.2 system-ui,Segoe UI,Roboto,sans-serif}
-.ui{position:fixed;left:16px;bottom:16px;color:#9fb3d9;font:13px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:rgba(5,7,13,.55);backdrop-filter:blur(8px);padding:10px 14px;border-radius:12px;border:1px solid rgba(90,140,255,.18);max-width:88vw}
+.ui{position:fixed;left:16px;bottom:16px;color:#9fb3d9;font:13px/1.5 system-ui,Segoe UI,Roboto,sans-serif;background:rgba(4,6,12,.55);backdrop-filter:blur(8px);padding:10px 14px;border-radius:12px;border:1px solid rgba(90,140,255,.18);max-width:88vw}
 .ui b{color:#e8f0ff}
-.fps{position:fixed;right:16px;top:14px;color:#5fd0ff;font:600 12px/1 monospace;background:rgba(5,7,13,.55);padding:8px 10px;border-radius:10px;border:1px solid rgba(90,140,255,.18)}
+.fps{position:fixed;right:16px;top:14px;color:#5fd0ff;font:600 12px/1 monospace;background:rgba(4,6,12,.55);padding:8px 10px;border-radius:10px;border:1px solid rgba(90,140,255,.18)}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
-<div class="hdr"><a href="index.html">← На главную</a><b>ЛидРодник</b><span style="color:#5fd0ff;font:600 13px system-ui">Демо WebGL</span></div>
+<div class="hdr"><a href="index.html">← На главную</a><b>ЛидРодник</b><span style="color:#5fd0ff;font:600 13px system-ui">Капля воды · GLSL</span></div>
 <div class="fps" id="fps">— fps</div>
 <div class="ui">
-<b>Живой GLSL-шейдер</b> — картинка считается видеокартой в реальном времени, это не видео.<br>
-Водите мышью или пальцем: капля следит за вами. Клик — всплеск света. Хотите такой эффект на своём сайте — <a style="color:#5fd0ff" href="index.html#contacts">напишите мне →</a>
+<b>Живая вода</b> — капля считается видеокартой в реальном времени: преломление с радужной кромкой, блики, круги на воде.<br>
+Водите мышью или пальцем — капля вращается. Клик — круги по воде и всплеск. Свой сайт с таким эффектом — <a style="color:#5fd0ff" href="index.html#contacts">пишите мне →</a>
 </div>
 <script>
 const canvas=document.getElementById('gl');
 const gl=canvas.getContext('webgl',{antialias:false,alpha:false,powerPreference:'high-performance'});
 if(!gl){document.body.innerHTML='<p style="color:#fff;font:16px sans-serif;padding:2em">WebGL не поддерживается этим браузером.</p>';}
-const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-const FS='precision highp float;\nuniform vec2 R;uniform float T;uniform vec2 M;uniform float C;\nmat2 rot(float a){float s=sin(a),c=cos(a);return mat2(c,-s,s,c);}\nfloat noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=dot(i,vec3(1.,57.,113.));return mix(mix(mix(fract(sin(n)*43758.5),fract(sin(n+1.)*43758.5),f.x),mix(fract(sin(n+57.)*43758.5),fract(sin(n+58.)*43758.5),f.x),f.y),mix(mix(fract(sin(n+113.)*43758.5),fract(sin(n+114.)*43758.5),f.x),mix(fract(sin(n+170.)*43758.5),fract(sin(n+171.)*43758.5),f.x),f.y),f.z);}\nvoid main(){\nvec2 uv=(gl_FragCoord.xy*2.-R)/R.y;\nfloat bg=smoothstep(1.4,0.,length(uv-vec2(.0,-.2)));\nvec3 col=mix(vec3(.02,.03,.05),vec3(.03,.07,.16),bg)+noise(vec3(uv*3.,T*.3))*.015;\nvec2 rot2=M*0.9;float ang=T*.35;\nvec3 rd=normalize(vec3(uv,1.6));\nvec3 ro=vec3(0.,0.,-3.2);\nfloat t=0.;\nfor(int i=0;i<64;i++){\nvec3 p=ro+rd*t;\np.xy=rot(ang)*p.xy;p.yz=rot(rot2.y*.6)*p.yz;\nfloat r=length(p);\nfloat wob=1.+.06*sin(3.*atan(p.z,p.x)+2.5*T)+.05*sin(5.*p.y+1.7*T);\nfloat d=r-.85*wob;\nd+=C*.12*sin(9.*p.x+7.*T);\nif(abs(d)<.002){break;}\nif(t>6.){t=-1.;break;}\nt+=max(d*.85,.004);\n}\nif(t>0.){\nvec3 p=ro+rd*t;p.xy=rot(ang)*p.xy;p.yz=rot(rot2.y*.6)*p.yz;\nvec3 n=normalize(vec3(\n(length(p+vec3(.01,0.,0.))-length(p-vec3(.01,0.,0.))),\n(length(p+vec3(0.,.01,0.))-length(p-vec3(0.,.01,0.))),\n(length(p+vec3(0.,0.,.01))-length(p-vec3(0.,0.,.01)))));\nvec3 l1=normalize(vec3(-.6,.8,-.4));\nvec3 l2=normalize(vec3(.7,-.4,-.5));\nfloat d1=max(dot(n,l1),0.),d2=max(dot(n,l2),0.);\nfloat fres=pow(1.-max(dot(n,-rd),0.),3.);\nvec3 base=vec3(.16,.45,.99);vec3 hi=vec3(.37,.81,1.);\ncol=base*(.25+.75*d1)+hi*d2*.6+hi*fres*.9;\ncol+=hi*.25*pow(clamp(dot(reflect(rd,n),l1),0.,1.),32.);\ncol+=C*.4*hi;\ncol=mix(col,mix(vec3(.02,.03,.05),vec3(.05,.11,.24),bg),smoothstep(.9,1.35,length(uv)*1.2));\ncol+=hi*.12*smoothstep(.9,1.5,length(uv));\n}else{\ncol+=vec3(.04,.09,.2)*exp(-2.5*length(uv));\n}\ncol*=1.-.35*dot(uv,uv);\ncol+=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5)*.012;\ngl_FragColor=vec4(pow(col,vec3(.92)),1.);\n}';
-function sh(t,s,src){const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));}return o;}
+const VS=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const FS=`precision highp float;
+uniform vec2 R;uniform float T;uniform vec2 M;uniform float CT;
+mat2 rot(float a){float s=sin(a),c=cos(a);return mat2(c,-s,s,c);}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 bgCol(vec2 uv){
+  vec3 col=mix(vec3(.016,.024,.05),vec3(.04,.10,.25),smoothstep(-1.,1.2,uv.y));
+  float w=sin(uv.x*3.2+T*.45)*sin(uv.y*2.4-T*.3);
+  col+=vec3(.02,.06,.16)*smoothstep(.15,1.,w);
+  float ripple=exp(-1.6*CT)*smoothstep(.03,.0,abs(length(uv*.8)-CT*1.6));
+  col+=vec3(.2,.5,.9)*ripple*.8;
+  for(int i=0;i<5;i++){
+    float fi=float(i);
+    vec2 pp=vec2(fract(sin(fi*91.7)*437.)*2.-1.+sin(T*.2+fi)*.1, fract(sin(fi*53.3)*947.)*1.6-.8+cos(T*.15+fi*2.)*.05);
+    float pd=length(uv-pp);
+    col+=vec3(.18,.4,.8)*.012/(pd*pd+.015);
+  }
+  return col;
+}
+float map(vec3 p){
+  float s=length(p-vec3(0.,-.18,0.))-.8;
+  float tt=clamp((p.y+.18)/1.35,0.,1.);
+  float c=length(p-vec3(0.,-.18+tt*1.35,0.))-mix(.8,.07,tt);
+  float d=smin(s,c,.3);
+  float wob=1.+.03*sin(4.*atan(p.z,p.x)+2.2*T)+.02*sin(6.*p.y+1.5*T);
+  wob+=exp(-1.2*CT)*.15*sin(10.*p.x+8.*T);
+  return d*wob;
+}
+vec3 normalAt(vec3 p){
+  vec2 e=vec2(.004,0.);
+  return normalize(vec3(
+    map(p+e.xyy)-map(p-e.xyy),
+    map(p+e.yxy)-map(p-e.yxy),
+    map(p+e.yyx)-map(p-e.yyx)));
+}
+void main(){
+  vec2 uv=(gl_FragCoord.xy*2.-R)/R.y;
+  vec3 rd=normalize(vec3(uv,1.7));
+  vec3 ro=vec3(0.,0.,-3.1);
+  float t=0.;bool hit=false;vec3 p;
+  float aY=T*.32+M.x*.7,aX=M.y*.5;
+  for(int i=0;i<80;i++){
+    p=ro+rd*t;
+    p.xy=rot(aX)*p.xy;p.xz=rot(aY)*p.xz;
+    float d=map(p);
+    if(d<.003){hit=true;break;}
+    if(t>7.)break;
+    t+=max(d*.8,.004);
+  }
+  vec3 col=bgCol(uv);
+  if(hit){
+    vec3 n=normalAt(p);
+    vec2 off=n.xy*.38;
+    vec3 inner=vec3(bgCol(uv+off-vec2(.012,0.)).r,bgCol(uv+off).g,bgCol(uv+off+vec2(.012,0.)).b);
+    vec3 l1=normalize(vec3(-.55,.85,-.5));
+    vec3 l2=normalize(vec3(.8,-.35,-.55));
+    float spec1=pow(max(dot(reflect(rd,n),l1),0.),90.);
+    float spec2=pow(max(dot(reflect(rd,n),l2),0.),40.);
+    float fres=pow(1.-max(dot(n,-rd),0.),2.6);
+    col=inner*1.35+vec3(.2,.5,1.)*.16;
+    col+=vec3(1.)*spec1*.9;
+    col+=vec3(.5,.8,1.)*spec2*.5;
+    col+=vec3(.4,.75,1.)*fres*.75;
+    col+=vec3(.35,.7,1.)*.16*sin(9.*p.x+6.*T)*sin(7.*p.y-5.*T);
+    col+=vec3(.15,.35,.7)*exp(-1.2*CT)*.4;
+  }else{
+    col+=vec3(.05,.12,.28)*exp(-2.2*(length(uv)+abs(uv.y+.2)));
+  }
+  col*=1.-.32*clamp(dot(uv,uv)*.5,0.,1.);
+  col+=(hash(gl_FragCoord.xy+fract(T))-.5)*.02;
+  col=pow(max(col,0.),vec3(.92));
+  gl_FragColor=vec4(col,1.);
+}`;
+function sh(t,s,src){const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);
+  if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));}return o;}
 const pr=gl.createProgram();
 gl.attachShader(pr,sh(gl.VERTEX_SHADER,0,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,0,FS));
 gl.linkProgram(pr);gl.useProgram(pr);
@@ -39,13 +112,16 @@ const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
 const uR=gl.getUniformLocation(pr,'R'),uT=gl.getUniformLocation(pr,'T'),uM=gl.getUniformLocation(pr,'M'),uC=gl.getUniformLocation(pr,'C');
-let mx=0,my=0,click=0,dpr=Math.min(devicePixelRatio||1,1.6);
+let mx=0,my=0,lastClick=-10,dpr=Math.min(devicePixelRatio||1,1.6);
 function size(){const w=innerWidth,h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;gl.viewport(0,0,canvas.width,canvas.height);}
 addEventListener('resize',size);size();
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=-(e.clientY/innerHeight*2-1)});
-addEventListener('pointerdown',()=>click=1);addEventListener('pointerup',()=>click=0);
+addEventListener('pointerdown',()=>{lastClick=performance.now()*.001});
 let frames=0,fpsT=0;const fpsEl=document.getElementById('fps');
-function frame(now){const t=now*.001;gl.uniform2f(uR,canvas.width,canvas.height);gl.uniform1f(uT,t);gl.uniform2f(uM,mx,my);gl.uniform1f(uC,click);gl.drawArrays(gl.TRIANGLES,0,3);frames++;if(now-fpsT>1000){fpsEl.textContent=frames+' fps';frames=0;fpsT=now;}requestAnimationFrame(frame);}
+function frame(now){const t=now*.001;gl.uniform2f(uR,canvas.width,canvas.height);gl.uniform1f(uT,t);
+  gl.uniform2f(uM,mx,my);gl.uniform1f(uC,t-lastClick);gl.drawArrays(gl.TRIANGLES,0,3);
+  frames++;if(now-fpsT>1000){fpsEl.textContent=frames+' fps';frames=0;fpsT=now;}
+  requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 </script>
 </body>
