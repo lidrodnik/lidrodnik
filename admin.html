@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Админка — ЛидРодник</title>
+<style>
+:root{--bg:#0a0f1a;--card:#101a2c;--line:#1e2c46;--tx:#e7eefc;--dim:#8fa3c0;--acc:#38bdf8;--ok:#34d399;--bad:#f87171}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--tx);font:15px/1.55 -apple-system,'Segoe UI',Roboto,Arial,sans-serif;min-height:100vh}
+.mono{font-family:ui-monospace,Consolas,'Courier New',monospace}
+.wrap{max-width:920px;margin:0 auto;padding:24px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 10px}
+.sub{color:var(--dim);font-size:14px}
+.btn{background:var(--acc);color:#04121f;border:0;border-radius:9px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit}
+.btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+.btn:hover{filter:brightness(1.1)}
+input,textarea{width:100%;background:#0b1220;border:1px solid var(--line);color:var(--tx);border-radius:9px;padding:10px 12px;font:inherit}
+input:focus,textarea:focus{outline:1px solid var(--acc)}
+label{display:block;color:var(--dim);font-size:13px;margin:12px 0 6px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tabs{display:flex;gap:8px;margin:18px 0}
+.tabs button{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:9px;padding:9px 14px;font:inherit;cursor:pointer}
+.tabs button.active{border-color:var(--acc);color:var(--acc);background:rgba(56,189,248,.08)}
+.lead{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#0c1424}
+.lead .meta{color:var(--dim);font-size:12px;margin-bottom:6px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.lead b{display:block;margin-bottom:2px}
+.muted{color:var(--dim);font-size:14px}
+.msg{margin-top:10px;font-size:14px;color:var(--ok)}
+.err{color:var(--bad)}
+ol{margin:10px 0 0 20px;color:var(--dim);font-size:14px;line-height:1.7}
+ol code, p code{background:#0b1220;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:13px;color:var(--acc)}
+</style>
+</head>
+<body>
+
+<!-- экран входа -->
+<div class="wrap" id="loginBox" style="max-width:420px;padding-top:12vh">
+  <div class="card">
+    <h1>Админка ЛидРодник</h1>
+    <p class="sub" style="margin-bottom:14px">Введите пароль администратора</p>
+    <input type="password" id="pwd" placeholder="Пароль" autofocus>
+    <div style="margin-top:12px"><button class="btn" style="width:100%" id="enter">Войти</button></div>
+    <div class="msg err" id="loginErr" hidden>Неверный пароль</div>
+  </div>
+</div>
+
+<!-- приложение -->
+<div class="wrap" id="app" hidden>
+  <h1>Админка ЛидРодник</h1>
+  <p class="sub">lidrodnik.github.io/lidrodnik — панель Артёма <span class="mono"></span></p>
+
+  <div class="tabs">
+    <button class="active" data-tab="leads">Заявки <span id="cnt"></span></button>
+    <button data-tab="edit">Редактор сайта</button>
+    <button data-tab="help">Как залить на GitHub</button>
+    <button class="ghost" style="margin-left:auto;border:0;color:var(--dim)" id="logout">Выйти</button>
+  </div>
+
+  <!-- Заявки -->
+  <section id="tab-leads">
+    <div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <span class="muted">Заявки с формы сайта (сохраняются в этом браузере)</span>
+      <span>
+        <button class="btn ghost" id="csv">Скачать CSV</button>
+        <button class="btn danger" id="clear">Удалить все</button>
+      </span>
+    </div>
+    <div id="leads"></div>
+  </section>
+
+  <!-- Редактор -->
+  <section id="tab-edit" hidden>
+    <div class="card">
+      <h2>Редактор сайта</h2>
+      <p class="sub">Впишите новые значения (или оставьте как есть) и скачайте обновлённый index.html — после загрузки его на GitHub правки увидят все посетители.</p>
+      <div class="row">
+        <div><label>Телефон (показ на сайте)</label><input id="e_phone"></div>
+        <div><label>Telegram (без @)</label><input id="e_tg"></div>
+      </div>
+      <div class="row">
+        <div><label>Цена: Лендинг</label><input id="e_price1"></div>
+        <div><label>Цена: Сайт-визитка</label><input id="e_price2"></div>
+      </div>
+      <div class="row">
+        <div><label>Цена: Правки / поддержка</label><input id="e_price3"></div>
+        <div><label>Срок лендинга (в прайсе)</label><input id="e_term1"></div>
+      </div>
+      <div class="row">
+        <div><label>Срок сайта-визитки (в прайсе)</label><input id="e_term2"></div>
+        <div></div>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" id="exp">Скачать обновлённый index.html</button>
+      </div>
+      <div class="msg" id="expMsg"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>Пароль</h2>
+      <p class="sub">Меняйте пароль периодически. Пароль хранится как хэш и не даёт настоящей серверной защиты — страницу можно открыть только у вас в браузере, публично она паролится клиентским скриптом.</p>
+      <div class="row">
+        <div><label>Старый пароль</label><input type="password" id="p_old"></div>
+        <div><label>Новый пароль</label><input type="password" id="p_new"></div>
+      </div>
+      <div style="margin-top:12px"><button class="btn ghost" id="chpwd">Сменить пароль</button></div>
+      <div class="msg" id="pwdMsg"></div>
+    </div>
+  </section>
+
+  <!-- Справка -->
+  <section id="tab-help" hidden>
+    <div class="card">
+      <h2>Как залить файлы на GitHub Pages</h2>
+      <ol>
+        <li>Откройте <b>github.com/lidrodnik/lidrodnik</b> (репозиторий сайта).</li>
+        <li>Нажмите <b>Add file → Upload files</b> и перетащите <code>index.html</code> и <code>admin.html</code> (index заменит старый).</li>
+        <li>Внизу напишите что-нибудь в поле Commit changes и нажмите <b>Commit changes</b>.</li>
+        <li>Через 1–2 минуты сайт обновится. Админка откроется по адресу <code>https://lidrodnik.github.io/lidrodnik/admin.html</code></li>
+      </ol>
+      <p class="sub" style="margin-top:12px">Пароль по умолчанию: <code>lidrodnik2027</code> — смените его в разделе «Редактор сайта → Пароль».</p>
+      <p class="sub" style="margin-top:6px">Важно: заявки, отправленные с чужих устройств, в админке не появятся — GitHub Pages не хранит данные на сервере. Чтобы собирать заявки со всего мира, нужен внешний бэкенд (например, Telegram-бот или Firebase) — могу подключить отдельно.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+var PWD_HASH = '3b3a4e28591f8c3a3ac272976904b811a5ec7167c276b7688b310159bf758068';
+
+function $(id){ return document.getElementById(id); }
+function sha(s){
+  if (!window.crypto || !crypto.subtle) return Promise.resolve(s);
+  var d = crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return d.then(function(b){ return Array.from(new Uint8Array(b)).map(function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); });
+}
+
+function curHash(){ return localStorage.getItem('lr_admin_hash') || PWD_HASH; }
+function curPlain(){ return localStorage.getItem('lr_admin_plain'); }
+
+$('enter').addEventListener('click', doLogin);
+$('pwd').addEventListener('keydown', function(e){ if (e.key === 'Enter') doLogin(); });
+function doLogin(){
+  var v = $('pwd').value;
+  sha(v).then(function(h){
+    var ok = (curPlain() && v === curPlain()) || h === curHash();
+    if (ok){ $('loginBox').hidden = true; $('app').hidden = false; render(); }
+    else { $('loginErr').hidden = false; }
+  });
+}
+$('logout').addEventListener('click', function(){ $('app').hidden = true; $('loginBox').hidden = false; $('pwd').value=''; });
+
+document.querySelectorAll('.tabs button[data-tab]').forEach(function(b){
+  b.addEventListener('click', function(){
+    document.querySelectorAll('.tabs button').forEach(function(x){ x.classList.remove('active'); });
+    b.classList.add('active');
+    ['leads','edit','help'].forEach(function(t){ $('tab-'+t).hidden = (t !== b.dataset.tab); });
+  });
+});
+
+/* ---------- Заявки ---------- */
+function getLeads(){ try{ return JSON.parse(localStorage.getItem('lr_leads')||'[]'); }catch(e){ return []; } }
+function setLeads(v){ localStorage.setItem('lr_leads', JSON.stringify(v)); }
+function fmt(ts){ var d = new Date(ts); return d.toLocaleDateString('ru-RU') + ' ' + d.toLocaleTimeString('ru-RU'); }
+
+function render(){
+  var ls = getLeads(), box = $('leads');
+  $('cnt').textContent = ls.length ? '(' + ls.length + ')' : '';
+  if (!ls.length){ box.innerHTML = '<div class="card muted">Заявок пока нет. Отправьте тестовую заявку с главной страницы — она появится здесь.</div>'; return; }
+  box.innerHTML = '';
+  ls.slice().reverse().forEach(function(l, i){
+    var d = document.createElement('div'); d.className = 'lead';
+    d.innerHTML = '<div class="meta mono"><span>#' + (ls.length - i) + ' · ' + fmt(l.ts) + '</span><button class="btn danger" style="padding:4px 10px;font-size:12px">Удалить</button></div>' +
+      '<b>' + esc(l.name) + '</b><span class="mono">' + esc(l.contact) + '</span><p class="muted" style="margin-top:6px">' + esc(l.task) + '</p>';
+    d.querySelector('button').addEventListener('click', function(){
+      var all = getLeads(); all.splice(all.indexOf(l), 1); setLeads(all); render();
+    });
+    box.appendChild(d);
+  });
+}
+function esc(s){ return String(s||'').replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+$('clear').addEventListener('click', function(){ if (confirm('Удалить все заявки?')){ setLeads([]); render(); } });
+$('csv').addEventListener('click', function(){
+  var rows = [['Дата','Имя','Контакт','Задача']].concat(getLeads().map(function(l){ return [fmt(l.ts), l.name, l.contact, l.task]; }));
+  var csv = '\ufeff' + rows.map(function(r){ return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(';'); }).join('\r\n');
+  dl(new Blob([csv], {type:'text/csv'}), 'leads.csv');
+});
+function dl(blob, name){
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+}
+
+/* ---------- Редактор ---------- */
+var DEF = {
+  phone: '8 (951) 902-93-20', tel: '+79519029320', tg: 'Ar_Web09',
+  price1: 'от 15 000 ₽', price2: 'от 25 000 ₽', price3: 'от 45 000 ₽',
+  term1: '3–5 дней', term2: '5–8 дней'
+};
+['phone','tg','price1','price2','price3','term1','term2'].forEach(function(k){ $('e_'+k).value = DEF[k]; });
+
+function telHref(v){
+  var d = v.replace(/[^\d]/g, '');
+  if (d.length === 11 && d[0] === '8') d = '7' + d.slice(1);
+  return '+'.concat(d);
+}
+
+$('exp').addEventListener('click', function(){
+  var ph = $('e_phone').value.trim(), tg = $('e_tg').value.trim().replace(/^@/,'');
+  var rep = function(from, to){ out = out.split(from).join(to); };
+  var out;
+  fetch('index.html').then(function(r){ return r.text(); }).then(function(html){
+    out = html;
+    if (ph && ph !== DEF.phone){ rep(DEF.phone, ph); rep(DEF.tel, telHref(ph)); }
+    if (tg && tg !== DEF.tg) rep(DEF.tg, tg);
+    if ($('e_price1').value.trim() && $('e_price1').value.trim() !== DEF.price1) rep(DEF.price1, $('e_price1').value.trim());
+    if ($('e_price2').value.trim() && $('e_price2').value.trim() !== DEF.price2) rep(DEF.price2, $('e_price2').value.trim());
+    if ($('e_price3').value.trim() && $('e_price3').value.trim() !== DEF.price3) rep(DEF.price3, $('e_price3').value.trim());
+    if ($('e_term1').value.trim() && $('e_term1').value.trim() !== DEF.term1) rep('Срок: ' + DEF.term1, 'Срок: ' + $('e_term1').value.trim());
+    if ($('e_term2').value.trim() && $('e_term2').value.trim() !== DEF.term2) rep('Срок: ' + DEF.term2, 'Срок: ' + $('e_term2').value.trim());
+    out = out.replace(/(<\/title>)/, '$1\n<!-- правки из админки: ' + new Date().toLocaleString('ru-RU') + ' -->');
+    dl(new Blob([out], {type:'text/html'}), 'index.html');
+    $('expMsg').textContent = 'Готово — файл index.html скачан. Осталось залить его на GitHub (вкладка «Как залить»).';
+  }).catch(function(){ $('expMsg').textContent = 'Не удалось скачать index.html — откройте админку по адресу сайта (не с диска).'; $('expMsg').classList.add('err'); });
+});
+
+/* ---------- Пароль ---------- */
+$('chpwd').addEventListener('click', function(){
+  var m = $('pwdMsg'); m.classList.remove('err');
+  var old = $('p_old').value, nw = $('p_new').value;
+  if (nw.length < 6){ m.textContent = 'Новый пароль — минимум 6 символов.'; m.classList.add('err'); return; }
+  sha(old).then(function(h){
+    var okOld = (curPlain() && old === curPlain()) || h === curHash();
+    if (!okOld){ m.textContent = 'Старый пароль неверный.'; m.classList.add('err'); return; }
+    sha(nw).then(function(h2){
+      localStorage.setItem('lr_admin_hash', h2);
+      localStorage.setItem('lr_admin_plain', nw);
+      m.textContent = 'Пароль изменён.';
+      $('p_old').value = ''; $('p_new').value = '';
+    });
+  });
+});
+</script>
+</body>
+</html>
